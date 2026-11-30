@@ -49,40 +49,71 @@ require __DIR__ . '/../includes/header.php';
     </div>
 <?php endif; ?>
 
-<form method="post" class="panel bg-white p-4 rounded-4 border shadow-sm" style="max-width: 540px;" novalidate>
-    <?= csrf_field() ?>
-    <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-        <span class="stat-icon-wrapper bg-primary-subtle text-primary"><i class="bi bi-shield-lock"></i></span>
-        <h2 class="h5 fw-bold mb-0 text-dark">Change Password</h2>
+<div class="row g-4 align-items-start">
+    <div class="col-lg-7">
+        <form method="post" class="panel bg-white p-4 rounded-4 border shadow-sm" novalidate>
+            <?= csrf_field() ?>
+            <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <span class="stat-icon-wrapper bg-primary-subtle text-primary"><i class="bi bi-shield-lock"></i></span>
+                <h2 class="h5 fw-bold mb-0 text-dark">Change Password</h2>
+            </div>
+
+            <div class="mb-3">
+                <label for="current_password" class="form-label small fw-semibold">Current password</label>
+                <div class="input-group">
+                    <input class="form-control" type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+                    <button class="btn btn-outline-secondary" type="button" data-password-toggle="current_password" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="new_password" class="form-label small fw-semibold">New password</label>
+                <div class="input-group">
+                    <input class="form-control" type="password" id="new_password" name="new_password" autocomplete="new-password" required>
+                    <button class="btn btn-outline-secondary" type="button" data-password-toggle="new_password" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+                </div>
+                <div class="form-text" style="font-size:0.75rem;">At least 8 characters, with a letter and a number.</div>
+            </div>
+
+            <div class="mb-4">
+                <label for="confirm_password" class="form-label small fw-semibold">Confirm new password</label>
+                <div class="input-group">
+                    <input class="form-control" type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required>
+                    <button class="btn btn-outline-secondary" type="button" data-password-toggle="confirm_password" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+                </div>
+            </div>
+
+            <button class="btn btn-primary rounded-pill shadow-sm px-4" type="submit">
+                <i class="bi bi-check2 me-1"></i> Update Password
+            </button>
+        </form>
     </div>
 
-    <div class="mb-3">
-        <label for="current_password" class="form-label small fw-semibold">Current password</label>
-        <div class="input-group">
-            <input class="form-control" type="password" id="current_password" name="current_password" autocomplete="current-password" required>
-            <button class="btn btn-outline-secondary" type="button" data-password-toggle="current_password" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+    <div class="col-lg-5">
+        <div class="panel bg-white p-4 rounded-4 border shadow-sm">
+            <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <span class="stat-icon-wrapper bg-success-subtle text-success"><i class="bi bi-person-badge"></i></span>
+                <h2 class="h5 fw-bold mb-0 text-dark">Admin Profile</h2>
+            </div>
+            <div class="d-flex flex-column gap-2 small mb-3">
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Signed in as</span>
+                    <strong class="text-dark"><?= e($_SESSION['full_name'] ?? 'Administrator') ?></strong>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Role</span>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill"><?= e($_SESSION['role'] ?? 'ADMIN') ?></span>
+                </div>
+            </div>
+            <div class="p-3 bg-light rounded-3 border small text-muted">
+                <div class="fw-semibold text-dark mb-1"><i class="bi bi-info-circle text-primary me-1"></i> Password Guidelines</div>
+                <ul class="mb-0 ps-3">
+                    <li>Use at least 8 characters.</li>
+                    <li>Include both letters and numbers.</li>
+                    <li>Avoid reusing passwords from other sites.</li>
+                </ul>
+            </div>
         </div>
     </div>
-
-    <div class="mb-3">
-        <label for="new_password" class="form-label small fw-semibold">New password</label>
-        <div class="input-group">
-            <input class="form-control" type="password" id="new_password" name="new_password" autocomplete="new-password" required>
-            <button class="btn btn-outline-secondary" type="button" data-password-toggle="new_password" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
-        </div>
-        <div class="form-text" style="font-size:0.75rem;">At least 8 characters, with a letter and a number.</div>
-    </div>
-
-    <div class="mb-4">
-        <label for="confirm_password" class="form-label small fw-semibold">Confirm new password</label>
-        <div class="input-group">
-            <input class="form-control" type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required>
-            <button class="btn btn-outline-secondary" type="button" data-password-toggle="confirm_password" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
-        </div>
-    </div>
-
-    <button class="btn btn-primary rounded-pill shadow-sm px-4" type="submit">
-        <i class="bi bi-check2 me-1"></i> Update Password
-    </button>
-</form>
+</div>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

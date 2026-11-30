@@ -24,6 +24,9 @@ if (!$isDate($from) || !$isDate($to)) {
 $totals = ['transactions' => 0, 'paid' => 0, 'pending' => 0, 'refunded' => 0];
 $byDay = [];
 $byMethod = [];
+$ridershipByDay = [];
+$ticketVerifications = [];
+$verifySummary = ['total' => 0, 'verified' => 0, 'pending' => 0];
 if (!$errors) {
     $start = $from . ' 00:00:00';
     $end = date('Y-m-d H:i:s', strtotime($to . ' +1 day'));
@@ -53,6 +56,59 @@ if (!$errors) {
     );
     $stmt->execute([':start' => $start, ':end' => $end]);
     $byMethod = $stmt->fetchAll();
+
+    // Daily passenger ridership report (how many passengers rode on each day)
+    $stmt = $pdo->prepare(
+        "SELECT DATE(t.departure_time) AS travel_day,
+                COUNT(DISTINCT t.trip_id) AS trip_count,
+                COUNT(bs.seat_number) AS passengers_rode,
+                COALESCE(SUM(CASE WHEN bk.status = 'CONFIRMED' AND p.payment_status = 'PAID' THEN 1 ELSE 0 END), 0) AS verified_tickets
+         FROM trips t
+         JOIN bookings bk ON bk.trip_id = t.trip_id AND bk.status = 'CONFIRMED'
+         JOIN booking_seats bs ON bs.booking_id = bk.booking_id AND bs.seat_status = 'BOOKED'
+         LEFT JOIN payments p ON p.payment_id = (
+             SELECT p2.payment_id FROM payments p2 WHERE p2.booking_id = bk.booking_id
+             ORDER BY p2.payment_date DESC, p2.payment_id DESC LIMIT 1
+         )
+         WHERE t.departure_time >= :start AND t.departure_time < :end
+         GROUP BY DATE(t.departure_time)
+         ORDER BY travel_day DESC"
+    );
+    $stmt->execute([':start' => $start, ':end' => $end]);
+    $ridershipByDay = $stmt->fetchAll();
+
+    // Ticket verification status list & summary
+    $stmt = $pdo->prepare(
+        "SELECT bk.booking_id, bk.booking_reference, bk.status AS booking_status,
+                CONCAT(u.first_name, ' ', u.last_name) AS passenger_name,
+                r.origin, r.destination, t.departure_time,
+                COUNT(bs.seat_number) AS seat_count,
+                COALESCE(p.payment_status, 'PENDING') AS payment_status
+         FROM bookings bk
+         JOIN users u ON u.user_id = bk.user_id
+         JOIN trips t ON t.trip_id = bk.trip_id
+         JOIN routes r ON r.route_id = t.route_id
+         LEFT JOIN booking_seats bs ON bs.booking_id = bk.booking_id AND bs.seat_status = 'BOOKED'
+         LEFT JOIN payments p ON p.payment_id = (
+             SELECT p2.payment_id FROM payments p2 WHERE p2.booking_id = bk.booking_id
+             ORDER BY p2.payment_date DESC, p2.payment_id DESC LIMIT 1
+         )
+         WHERE t.departure_time >= :start AND t.departure_time < :end
+         GROUP BY bk.booking_id
+         ORDER BY t.departure_time DESC, bk.booking_id DESC
+         LIMIT 50"
+    );
+    $stmt->execute([':start' => $start, ':end' => $end]);
+    $ticketVerifications = $stmt->fetchAll();
+
+    foreach ($ticketVerifications as $tv) {
+        $verifySummary['total']++;
+        if ($tv['booking_status'] === 'CONFIRMED' && $tv['payment_status'] === 'PAID') {
+            $verifySummary['verified']++;
+        } elseif ($tv['booking_status'] !== 'CANCELLED') {
+            $verifySummary['pending']++;
+        }
+    }
 }
 
 $pageTitle = 'Sales reports';
@@ -171,6 +227,101 @@ require __DIR__ . '/../../includes/header.php';
                                 </tr>
                             <?php endforeach; ?>
                             <?php if (!$byMethod): ?><tr><td colspan="3" class="text-center text-muted py-5">No payment methods recorded.</td></tr><?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Daily Passenger Ridership & Ticket Verification Reports -->
+    <div class="row g-4 mt-2">
+        <div class="col-lg-5">
+            <div class="panel bg-white rounded-4 border shadow-sm overflow-hidden">
+                <div class="panel-head p-3 px-4 border-bottom bg-light bg-opacity-50">
+                    <h2 class="h6 fw-bold mb-0 text-uppercase letter-spacing-1 text-muted">Daily Passenger Ridership</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 custom-modern-table">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Travel Date</th>
+                                <th>Trips</th>
+                                <th>Passengers Rode</th>
+                                <th class="pe-4 text-end">Verified</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($ridershipByDay as $row): ?>
+                                <tr>
+                                    <td class="ps-4 fw-semibold text-dark"><?= e(fmt_date($row['travel_day'])) ?></td>
+                                    <td><span class="badge bg-light text-dark border px-2 py-1 rounded-pill"><?= (int)$row['trip_count'] ?></span></td>
+                                    <td class="fw-bold text-primary"><?= (int)$row['passengers_rode'] ?></td>
+                                    <td class="pe-4 text-end"><span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill"><?= (int)$row['verified_tickets'] ?></span></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if (!$ridershipByDay): ?>
+                                <tr><td colspan="4" class="text-center text-muted py-5">No passenger trips recorded in this date range.</td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="panel bg-white rounded-4 border shadow-sm overflow-hidden">
+                <div class="panel-head p-3 px-4 border-bottom bg-light bg-opacity-50 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h2 class="h6 fw-bold mb-0 text-uppercase letter-spacing-1 text-muted">Ticket Verification Status</h2>
+                    <div class="d-flex gap-2">
+                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small">
+                            <i class="bi bi-patch-check-fill me-1"></i> <?= (int)$verifySummary['verified'] ?> Verified
+                        </span>
+                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1 rounded-pill small">
+                            <i class="bi bi-clock-history me-1"></i> <?= (int)$verifySummary['pending'] ?> Unverified
+                        </span>
+                    </div>
+                </div>
+                <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0 custom-modern-table">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Booking Ref</th>
+                                <th>Passenger</th>
+                                <th>Route &amp; Date</th>
+                                <th>Seats</th>
+                                <th class="pe-4 text-end">Verification</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($ticketVerifications as $tv): ?>
+                                <?php $isVerified = ($tv['booking_status'] === 'CONFIRMED' && $tv['payment_status'] === 'PAID'); ?>
+                                <tr>
+                                    <td class="ps-4 font-monospace small fw-semibold text-dark"><?= e($tv['booking_reference']) ?></td>
+                                    <td class="small fw-medium text-dark"><?= e($tv['passenger_name']) ?></td>
+                                    <td class="small text-muted">
+                                        <?= e($tv['origin']) ?> &rarr; <?= e($tv['destination']) ?><br>
+                                        <span style="font-size: 0.72rem;"><?= e(fmt_datetime($tv['departure_time'])) ?></span>
+                                    </td>
+                                    <td><span class="badge bg-light text-dark border rounded-pill"><?= (int)$tv['seat_count'] ?></span></td>
+                                    <td class="pe-4 text-end">
+                                        <?php if ($isVerified): ?>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small">
+                                                <i class="bi bi-patch-check-fill me-1"></i> Verified
+                                            </span>
+                                        <?php elseif ($tv['booking_status'] === 'CANCELLED'): ?>
+                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 rounded-pill small">Cancelled</span>
+                                        <?php else: ?>
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1 rounded-pill small">
+                                                <i class="bi bi-hourglass-split me-1"></i> Unverified
+                                            </span>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if (!$ticketVerifications): ?>
+                                <tr><td colspan="5" class="text-center text-muted py-5">No ticket records found in this date range.</td></tr>
+                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
