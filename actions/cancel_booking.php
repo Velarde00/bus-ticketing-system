@@ -26,7 +26,7 @@ try {
 
     // "AND user_id" makes sure passengers can only cancel their OWN bookings
     $stmt = $pdo->prepare(
-        "SELECT bk.status, t.departure_time, p.payment_status
+        "SELECT bk.status, t.departure_time, p.payment_status, p.amount
          FROM bookings bk JOIN trips t ON t.trip_id = bk.trip_id
          LEFT JOIN payments p ON p.payment_id = (
              SELECT p2.payment_id FROM payments p2 WHERE p2.booking_id = bk.booking_id
@@ -43,9 +43,6 @@ try {
     if ($booking['status'] === 'CANCELLED') {
         throw new RuntimeException('This booking is already cancelled.');
     }
-    if ($booking['payment_status'] === 'PAID') {
-        throw new RuntimeException('Paid bookings cannot be cancelled by passengers. Refund requests are available only when the operator cancels a qualifying trip.');
-    }
     if (strtotime($booking['departure_time']) - time() < 2 * 24 * 3600) {
         throw new RuntimeException('Bookings can only be cancelled at least 2 days before departure.');
     }
@@ -55,13 +52,23 @@ try {
     // Cancelled seats become available again
     $pdo->prepare("UPDATE booking_seats SET seat_status = 'CANCELLED' WHERE booking_id = :id")
         ->execute([':id' => $bookingId]);
-    $pdo->prepare(
-        "UPDATE payments SET payment_status = 'CANCELLED', payment_date = NOW()
-         WHERE booking_id = :id AND payment_status <> 'PAID'"
-    )->execute([':id' => $bookingId]);
 
-    $pdo->commit();
-    set_flash('success', 'Your booking was cancelled, its unpaid payment was marked cancelled, and the seats are available again.');
+    if ($booking['payment_status'] === 'PAID') {
+        $refundAmount = round((float)$booking['amount'] * 0.50, 2);
+        $pdo->prepare(
+            "UPDATE payments SET payment_status = 'REFUNDED', payment_date = NOW()
+             WHERE booking_id = :id AND payment_status = 'PAID'"
+        )->execute([':id' => $bookingId]);
+        $pdo->commit();
+        set_flash('success', 'Your booking was cancelled and the seats have been released. A 50% refund (' . money($refundAmount) . ') has been processed.');
+    } else {
+        $pdo->prepare(
+            "UPDATE payments SET payment_status = 'CANCELLED', payment_date = NOW()
+             WHERE booking_id = :id AND payment_status <> 'PAID'"
+        )->execute([':id' => $bookingId]);
+        $pdo->commit();
+        set_flash('success', 'Your booking was cancelled, its unpaid payment was marked cancelled, and the seats are available again.');
+    }
 } catch (RuntimeException $e) {   // includes PDOException
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

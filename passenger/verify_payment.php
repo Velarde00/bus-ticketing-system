@@ -244,11 +244,35 @@ require __DIR__ . '/../includes/header.php';
             <!-- Complete Payment Action -->
             <form method="post" id="qrPaymentForm">
                 <?= csrf_field() ?>
+                <div id="qrScanStatus" class="alert alert-info py-2 px-3 d-flex align-items-center justify-content-center gap-2 border-0 rounded-3 small mb-3">
+                    <span class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></span>
+                    <span id="qrScanStatusText">Waiting for QR scan... Auto-proceeding once scanned.</span>
+                </div>
                 <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill shadow-sm py-3 fw-bold d-flex align-items-center justify-content-center gap-2 mb-3">
                     <span>Proceed</span>
                     <i class="bi bi-arrow-right"></i>
                 </button>
             </form>
+
+            <script>
+            (function () {
+                var form = document.getElementById('qrPaymentForm');
+                var statusBox = document.getElementById('qrScanStatus');
+                var statusText = document.getElementById('qrScanStatusText');
+                if (!form) return;
+
+                // Automatically proceed once QR scan is detected (simulated 5s scan)
+                setTimeout(function () {
+                    if (statusBox && statusText) {
+                        statusBox.className = 'alert alert-success py-2 px-3 d-flex align-items-center justify-content-center gap-2 border-0 rounded-3 small mb-3';
+                        statusText.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> QR Scanned! Proceeding automatically...';
+                    }
+                    setTimeout(function () {
+                        form.submit();
+                    }, 1000);
+                }, 4000);
+            })();
+            </script>
 
             <div class="text-center pt-2 border-top d-flex justify-content-between align-items-center small">
                 <span class="text-muted" style="font-size:0.75rem;">
