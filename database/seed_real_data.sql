@@ -564,4 +564,59 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
+-- Zamboanga City Report Data
+CREATE TABLE `zamboanga_city_report` (
+  `report_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `entity` enum('route','bus','driver','trip') NOT NULL,
+  `data` json NOT NULL,
+  PRIMARY KEY (`report_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Insert Routes
+INSERT INTO `zamboanga_city_report` (`entity`,`data`) VALUES
+('route', JSON_OBJECT('route_id',1,'origin','Zamboanga City','destination','Pagadian City','distance_km',280.00,'status','ACTIVE')),
+('route', JSON_OBJECT('route_id',2,'origin','Pagadian City','destination','Zamboanga City','distance_km',280.00,'status','ACTIVE')),
+('route', JSON_OBJECT('route_id',3,'origin','Zamboanga City','destination','Dipolog City','distance_km',315.00,'status','ACTIVE')),
+('route', JSON_OBJECT('route_id',4,'origin','Dipolog City','destination','Zamboanga City','distance_km',315.00,'status','ACTIVE')),
+('route', JSON_OBJECT('route_id',5,'origin','Zamboanga City','destination','Ipil','distance_km',140.00,'status','ACTIVE')),
+('route', JSON_OBJECT('route_id',6,'origin','Ipil','destination','Zamboanga City','distance_km',140.00,'status','ACTIVE')),
+('route', JSON_OBJECT('route_id',9,'origin','Zamboanga City','destination','Cagayan de Oro','distance_km',490.00,'status','ACTIVE')),
+('route', JSON_OBJECT('route_id',10,'origin','Cagayan de Oro','destination','Zamboanga City','distance_km',490.00,'status','ACTIVE'));
+
+-- Insert Buses
+INSERT INTO `zamboanga_city_report` (`entity`,`data`) VALUES
+('bus', JSON_OBJECT('bus_id',1,'bus_number','ZC-8012','type','Deluxe / First Class','seats',32,'status','ACTIVE')),
+('bus', JSON_OBJECT('bus_id',2,'bus_number','ZC-5240','type','Standard Regular Coach','seats',40,'status','ACTIVE')),
+('bus', JSON_OBJECT('bus_id',3,'bus_number','ZC-3198','type','Ordinary (Non-Aircon)','seats',45,'status','ACTIVE')),
+('bus', JSON_OBJECT('bus_id',4,'bus_number','ZC-9421','type','Super Deluxe Express','seats',32,'status','ACTIVE')),
+('bus', JSON_OBJECT('bus_id',5,'bus_number','ZC-7105','type','Standard Regular Coach','seats',40,'status','ACTIVE')),
+('bus', JSON_OBJECT('bus_id',6,'bus_number','ZC-6382','type','Deluxe / First Class','seats',32,'status','ACTIVE'));
+
+-- Insert Drivers
+INSERT INTO `zamboanga_city_report` (`entity`,`data`) VALUES
+('driver', JSON_OBJECT('driver_id',1,'first_name','Al-Rashid','last_name','Hadji','license_no','N09-18-045921','phone','09170000101','expiry','2030-12-31','status','ACTIVE')),
+('driver', JSON_OBJECT('driver_id',2,'first_name','Mohammad','last_name','Hassan','license_no','N09-19-012847','phone','09170000102','expiry','2030-12-31','status','ACTIVE')),
+('driver', JSON_OBJECT('driver_id',3,'first_name','Danilo','last_name','Santos','license_no','N09-16-098234','phone','09170000103','expiry','2030-12-31','status','ACTIVE')),
+('driver', JSON_OBJECT('driver_id',4,'first_name','Eduardo','last_name','Mendoza','license_no','N09-20-034190','phone','09170000104','expiry','2030-12-31','status','ACTIVE')),
+('driver', JSON_OBJECT('driver_id',5,'first_name','Ramon','last_name','Bautista','license_no','N09-17-062831','phone','09170000105','expiry','2030-12-31','status','ACTIVE')),
+('driver', JSON_OBJECT('driver_id',6,'first_name','Abdul','last_name','Usman','license_no','N09-21-075412','phone','09170000106','expiry','2030-12-31','status','ACTIVE'));
+
+-- Insert Trips
+INSERT INTO `zamboanga_city_report` (`entity`,`data`) VALUES
+('trip', JSON_OBJECT('trip_id',1,'bus_id',1,'driver_id',1,'route_id',1,'departure','2026-11-22 05:00:00','arrival','2026-11-22 11:00:00','fare',650.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',2,'bus_id',1,'driver_id',1,'route_id',2,'departure','2026-11-22 13:00:00','arrival','2026-11-22 19:00:00','fare',650.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',3,'bus_id',1,'driver_id',1,'route_id',1,'departure','2026-11-23 06:00:00','arrival','2026-11-23 12:00:00','fare',650.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',4,'bus_id',1,'driver_id',1,'route_id',2,'departure','2026-11-23 14:00:00','arrival','2026-11-23 20:00:00','fare',650.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',5,'bus_id',2,'driver_id',2,'route_id',5,'departure','2026-11-22 06:00:00','arrival','2026-11-22 09:30:00','fare',350.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',6,'bus_id',2,'driver_id',2,'route_id',6,'departure','2026-11-22 11:00:00','arrival','2026-11-22 14:30:00','fare',350.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',7,'bus_id',2,'driver_id',2,'route_id',5,'departure','2026-11-22 16:00:00','arrival','2026-11-22 19:30:00','fare',350.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',8,'bus_id',2,'driver_id',2,'route_id',6,'departure','2026-11-23 07:00:00','arrival','2026-11-23 10:30:00','fare',350.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',12,'bus_id',4,'driver_id',4,'route_id',4,'departure','2026-11-22 06:00:00','arrival','2026-11-22 13:30:00','fare',780.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',13,'bus_id',4,'driver_id',4,'route_id',4,'departure','2026-11-23 06:00:00','arrival','2026-11-23 13:30:00','fare',780.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',14,'bus_id',5,'driver_id',5,'route_id',5,'departure','2026-11-22 08:30:00','arrival','2026-11-22 14:30:00','fare',600.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',15,'bus_id',5,'driver_id',5,'route_id',2,'departure','2026-11-22 16:00:00','arrival','2026-11-22 22:00:00','fare',600.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',16,'bus_id',5,'driver_id',5,'route_id',5,'departure','2026-11-23 09:30:00','arrival','2026-11-23 15:30:00','fare',600.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',17,'bus_id',6,'driver_id',6,'route_id',9,'departure','2026-11-22 04:00:00','arrival','2026-11-22 16:00:00','fare',1150.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',18,'bus_id',6,'driver_id',6,'route_id',10,'departure','2026-11-23 05:00:00','arrival','2026-11-23 17:00:00','fare',1150.00,'status','SCHEDULED'));
+
 -- Dump completed on 2026-11-21 14:25:21
