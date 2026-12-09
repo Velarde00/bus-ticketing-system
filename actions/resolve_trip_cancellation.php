@@ -4,7 +4,7 @@ require_role('PASSENGER');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify()) {
     set_flash('danger', 'Your session expired. Please try again.');
-    redirect('passenger/notifications.php');
+    redirect('passenger/dashboard.php');
 }
 
 $bookingId = filter_var($_POST['booking_id'] ?? null, FILTER_VALIDATE_INT);
@@ -14,7 +14,7 @@ $refundAccountName = trim(is_string($_POST['refund_account_name'] ?? null) ? $_P
 $refundAccountNumber = trim(is_string($_POST['refund_account_number'] ?? null) ? $_POST['refund_account_number'] : '');
 if (!$bookingId || !in_array($choice, ['refund', 'rebook'], true)) {
     set_flash('danger', 'Choose a valid option for this cancelled trip.');
-    redirect('passenger/notifications.php');
+    redirect('passenger/dashboard.php');
 }
 
 try {
@@ -86,4 +86,4 @@ try {
     set_flash('danger', 'Could not save your choice. Please try again.');
 }
 
-redirect($choice === 'rebook' ? 'passenger/dashboard.php' : 'passenger/notifications.php');
+redirect('passenger/dashboard.php');

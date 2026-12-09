@@ -230,6 +230,239 @@ function passenger_type_label(string $type): string
 }
 
 /**
+ * Loads notification (SMTP / SMS) configuration.
+ */
+function notification_config(): array
+{
+    static $config = null;
+    if ($config !== null) {
+        return $config;
+    }
+    $path = __DIR__ . '/../config/notifications.php';
+    $config = is_file($path) ? require $path : [];
+    return is_array($config) ? $config : [];
+}
+
+/**
+ * Sends an email via configured SMTP (STARTTLS/SSL) or falls back to PHP mail().
+ */
+function send_email_message(string $toEmail, string $subject, string $body): bool
+{
+    $cfg = notification_config()['smtp'] ?? [];
+    if (empty($cfg['enabled']) || empty($cfg['host']) || empty($cfg['username']) || empty($cfg['password'])) {
+        $fromEmail = $cfg['from_email'] ?? 'noreply@busticket.ph';
+        $headers = "From: {$fromEmail}\r\nReply-To: support@busticket.ph\r\nContent-Type: text/plain; charset=UTF-8\r\nX-Mailer: PHP/" . phpversion();
+        return @mail($toEmail, $subject, $body, $headers);
+    }
+
+    $host = (string)$cfg['host'];
+    $port = (int)($cfg['port'] ?? 587);
+    $encryption = strtolower((string)($cfg['encryption'] ?? 'tls'));
+    $remote = ($encryption === 'ssl' ? 'ssl://' : '') . $host . ':' . $port;
+
+    $errno = 0;
+    $errstr = '';
+    $fp = @stream_socket_client($remote, $errno, $errstr, 15);
+    if (!$fp) {
+        error_log("SMTP connect failed ({$errno}): {$errstr}");
+        return false;
+    }
+    stream_set_timeout($fp, 15);
+
+    $read = static function () use ($fp): string {
+        $data = '';
+        while (($line = fgets($fp, 515)) !== false) {
+            $data .= $line;
+            if (isset($line[3]) && $line[3] === ' ') {
+                break;
+            }
+        }
+        return $data;
+    };
+    $cmd = static function (string $command, int $expectedCode) use ($fp, $read): bool {
+        fwrite($fp, $command . "\r\n");
+        $resp = $read();
+        return str_starts_with($resp, (string)$expectedCode);
+    };
+
+    try {
+        if (!str_starts_with($read(), '220')) {
+            return false;
+        }
+        if (!$cmd('EHLO localhost', 250)) {
+            return false;
+        }
+        if ($encryption === 'tls') {
+            if (!$cmd('STARTTLS', 220)) {
+                return false;
+            }
+            if (!@stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+                return false;
+            }
+            if (!$cmd('EHLO localhost', 250)) {
+                return false;
+            }
+        }
+        if (!$cmd('AUTH LOGIN', 334)) {
+            return false;
+        }
+        if (!$cmd(base64_encode((string)$cfg['username']), 334)) {
+            return false;
+        }
+        if (!$cmd(base64_encode((string)$cfg['password']), 235)) {
+            return false;
+        }
+
+        $fromEmail = (string)($cfg['from_email'] ?: $cfg['username']);
+        $fromName = (string)($cfg['from_name'] ?? 'BusTicket Express');
+        if (!$cmd("MAIL FROM:<{$fromEmail}>", 250)) {
+            return false;
+        }
+        if (!$cmd("RCPT TO:<{$toEmail}>", 250)) {
+            return false;
+        }
+        if (!$cmd('DATA', 354)) {
+            return false;
+        }
+
+        $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+        $headers = [
+            "From: {$fromName} <{$fromEmail}>",
+            "To: <{$toEmail}>",
+            "Subject: {$encodedSubject}",
+            'MIME-Version: 1.0',
+            'Content-Type: text/plain; charset=UTF-8',
+            'Content-Transfer-Encoding: 8bit',
+        ];
+        $safeBody = str_replace(["\r\n.", "\n."], ["\r\n..", "\n.."], str_replace(["\r\n", "\r"], "\n", $body));
+        $payload = implode("\r\n", $headers) . "\r\n\r\n" . str_replace("\n", "\r\n", $safeBody) . "\r\n.";
+        if (!$cmd($payload, 250)) {
+            return false;
+        }
+        $cmd('QUIT', 221);
+        return true;
+    } finally {
+        fclose($fp);
+    }
+}
+
+/**
+ * Sends an SMS via configured provider ('twilio' or 'semaphore'), or logs to error_log.
+ */
+function send_sms_message(string $phone, string $message): bool
+{
+    $cfg = notification_config()['sms'] ?? [];
+    if (empty($cfg['enabled']) || !function_exists('curl_init')) {
+        error_log("SMS dispatched to {$phone}: {$message}");
+        return false;
+    }
+
+    $provider = strtolower((string)($cfg['provider'] ?? 'semaphore'));
+
+    // Normalize PH local mobile format (09XXXXXXXXX -> +639XXXXXXXXX)
+    $normalizedPhone = preg_replace('/\s+|-/', '', trim($phone));
+    if (preg_match('/^09\d{9}$/', $normalizedPhone)) {
+        $normalizedPhone = '+63' . substr($normalizedPhone, 1);
+    } elseif (preg_match('/^639\d{9}$/', $normalizedPhone)) {
+        $normalizedPhone = '+' . $normalizedPhone;
+    }
+
+    if ($provider === 'vonage') {
+        $apiKey = (string)($cfg['vonage_api_key'] ?? '');
+        $apiSecret = (string)($cfg['vonage_api_secret'] ?? '');
+        $from = (string)($cfg['vonage_from'] ?? 'BusTicket');
+        if ($apiKey === '' || $apiSecret === '') {
+            error_log("Vonage SMS not configured; logged for {$phone}: {$message}");
+            return false;
+        }
+
+        $ch = curl_init('https://rest.nexmo.com/sms/json');
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_POSTFIELDS     => http_build_query([
+                'api_key'    => $apiKey,
+                'api_secret' => $apiSecret,
+                'to'         => ltrim($normalizedPhone, '+'),
+                'from'       => $from,
+                'text'       => $message,
+            ]),
+        ]);
+        $response = curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        $decoded = json_decode((string)$response, true);
+        $status = $decoded['messages'][0]['status'] ?? null;
+        if ($httpCode < 200 || $httpCode >= 300 || $status !== '0') {
+            error_log("Vonage SMS failed (HTTP {$httpCode}): " . (string)$response);
+            return false;
+        }
+        return true;
+    }
+
+    if ($provider === 'twilio') {
+        $sid = (string)($cfg['account_sid'] ?? '');
+        $token = (string)($cfg['auth_token'] ?? '');
+        $from = (string)($cfg['from_number'] ?? '');
+        if ($sid === '' || $token === '' || $from === '') {
+            error_log("Twilio SMS not configured; logged for {$phone}: {$message}");
+            return false;
+        }
+
+        $ch = curl_init("https://api.twilio.com/2010-04-01/Accounts/{$sid}/Messages.json");
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_USERPWD        => "{$sid}:{$token}",
+            CURLOPT_POSTFIELDS     => http_build_query([
+                'To'   => $normalizedPhone,
+                'From' => $from,
+                'Body' => $message,
+            ]),
+        ]);
+        $response = curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($httpCode < 200 || $httpCode >= 300) {
+            error_log("Twilio SMS failed (HTTP {$httpCode}): " . (string)$response);
+            return false;
+        }
+        return true;
+    }
+
+    if (empty($cfg['api_key'])) {
+        error_log("SMS dispatched to {$phone}: {$message}");
+        return false;
+    }
+
+    $ch = curl_init('https://api.semaphore.co/api/v4/messages');
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_POSTFIELDS     => http_build_query([
+            'apikey'     => $cfg['api_key'],
+            'number'     => $phone,
+            'message'    => $message,
+            'sendername' => $cfg['sender_name'] ?? 'BusTicket',
+        ]),
+    ]);
+    $response = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($httpCode < 200 || $httpCode >= 300) {
+        error_log("Semaphore SMS failed (HTTP {$httpCode}): " . (string)$response);
+        return false;
+    }
+    return true;
+}
+
+/**
  * Generates and stores a 6-digit OTP for Email or Mobile Number delivery.
  * Supports passenger channel selection ('EMAIL' or 'SMS').
  */
@@ -263,11 +496,9 @@ function create_and_dispatch_otp(PDO $pdo, string $email, string $phone, string 
     if ($channel === 'EMAIL') {
         $subject = $purpose === 'REGISTRATION' ? 'Your BusTicket Registration OTP' : ($purpose === 'LOGIN' ? 'Your BusTicket Sign-In OTP' : 'BusTicket Payment Verification OTP');
         $message = "Hello,\r\n\r\nYour One-Time Password (OTP) is: $code\r\n\r\nThis code is valid for 10 minutes.\r\nIf you did not request this code, please ignore this email.\r\n\r\nThank you,\r\nBusTicket Reservation System";
-        $headers = "From: noreply@busticket.ph\r\nReply-To: support@busticket.ph\r\nX-Mailer: PHP/" . phpversion();
-        @mail($email, $subject, $message, $headers);
+        send_email_message($email, $subject, $message);
     } else {
-        // SMS Gateway dispatch simulation (logs or SMS API)
-        error_log("SMS OTP dispatched to {$phone}: {$code} (Valid for 10 mins)");
+        send_sms_message($phone, "Your BusTicket OTP is {$code}. Valid for 10 minutes. Do not share this code.");
     }
 
     // Mask phone and email for display
@@ -335,8 +566,7 @@ function send_user_notification(PDO $pdo, int $userId, string $title, string $me
                 $emailBody .= "View details: " . url($link) . "\r\n\r\n";
             }
             $emailBody .= "Thank you,\r\n" . APP_NAME . " Express";
-            $headers = "From: noreply@busticket.ph\r\nReply-To: support@busticket.ph\r\nX-Mailer: PHP/" . phpversion();
-            @mail($userEmail, $subject, $emailBody, $headers);
+            send_email_message($userEmail, $subject, $emailBody);
         }
     } catch (Throwable $e) {
         error_log('send_user_notification error: ' . $e->getMessage());

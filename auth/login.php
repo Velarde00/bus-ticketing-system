@@ -91,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         }
 
         if (!$registerErrors) {
-            $otpInfo = create_and_dispatch_otp($pdo, $email, $phone, 'REGISTRATION', $channel);
+            $otpInfo = create_and_dispatch_otp($pdo, $email, $phone, 'REGISTRATION', null, null, $channel);
 
             $_SESSION['pending_registration'] = [
                 'first_name'    => $first,

@@ -27,9 +27,17 @@ $byMethod = [];
 $ridershipByDay = [];
 $ticketVerifications = [];
 $verifySummary = ['total' => 0, 'verified' => 0, 'pending' => 0];
+$chartLabels = [];
+$chartSales = [];
+$chartBookings = [];
+$chartInterval = 'day';
 if (!$errors) {
     $start = $from . ' 00:00:00';
     $end = date('Y-m-d H:i:s', strtotime($to . ' +1 day'));
+    $fromDate = new DateTimeImmutable($from);
+    $toDate = new DateTimeImmutable($to);
+    $chartInterval = $fromDate->diff($toDate)->days + 1 > 90 ? 'month' : 'day';
+
     $stmt = $pdo->prepare(
         "SELECT COUNT(*) AS transactions,
                 COALESCE(SUM(payment_status = 'PAID'), 0) AS paid,
@@ -48,6 +56,54 @@ if (!$errors) {
     );
     $stmt->execute([':start' => $start, ':end' => $end]);
     $byDay = $stmt->fetchAll();
+
+    $salesByPeriod = [];
+    if ($chartInterval === 'month') {
+        $stmt = $pdo->prepare(
+            "SELECT DATE_FORMAT(payment_date, '%Y-%m-01') AS period,
+                    COALESCE(SUM(CASE WHEN payment_status = 'PAID' THEN amount ELSE 0 END), 0) AS sales
+             FROM payments WHERE payment_date >= :start AND payment_date < :end
+             GROUP BY period ORDER BY period"
+        );
+        $stmt->execute([':start' => $start, ':end' => $end]);
+        foreach ($stmt->fetchAll() as $row) {
+            $salesByPeriod[$row['period']] = (float)$row['sales'];
+        }
+    } else {
+        foreach ($byDay as $row) {
+            $salesByPeriod[$row['day']] = (float)$row['sales'];
+        }
+    }
+
+    $bookingPeriodExpression = $chartInterval === 'month'
+        ? "DATE_FORMAT(booking_date, '%Y-%m-01')"
+        : 'DATE(booking_date)';
+    $stmt = $pdo->prepare(
+        "SELECT {$bookingPeriodExpression} AS period, COUNT(*) AS bookings
+         FROM bookings WHERE booking_date >= :start AND booking_date < :end
+         GROUP BY period ORDER BY period"
+    );
+    $stmt->execute([':start' => $start, ':end' => $end]);
+    $bookingsByPeriod = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $bookingsByPeriod[$row['period']] = (int)$row['bookings'];
+    }
+
+    $chartCursor = $chartInterval === 'month'
+        ? $fromDate->modify('first day of this month')
+        : $fromDate;
+    while ($chartCursor <= $toDate) {
+        $period = $chartCursor->format('Y-m-d');
+        $chartLabels[] = $chartInterval === 'month'
+            ? $chartCursor->format('M Y')
+            : $chartCursor->format('M j');
+        $chartSales[] = $salesByPeriod[$period] ?? 0;
+        $chartBookings[] = $bookingsByPeriod[$period] ?? 0;
+        $chartCursor = $chartInterval === 'month'
+            ? $chartCursor->modify('first day of next month')
+            : $chartCursor->modify('+1 day');
+    }
+
     $stmt = $pdo->prepare(
         "SELECT payment_method, COUNT(*) AS transactions,
                 COALESCE(SUM(CASE WHEN payment_status = 'PAID' THEN amount ELSE 0 END), 0) AS sales
@@ -183,6 +239,35 @@ require __DIR__ . '/../../includes/header.php';
                 <div class="stat-card-value h3 fw-bold text-warning mb-0"><?= (int)$totals['pending'] ?> <span class="fs-6 text-muted">/ <?= (int)$totals['refunded'] ?></span></div>
                 <div class="stat-card-sub text-muted mt-1 small">Awaiting or returned</div>
             </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <section class="panel bg-white rounded-4 border shadow-sm overflow-hidden h-100" aria-labelledby="revenueChartTitle">
+                <div class="panel-head p-3 px-4 border-bottom bg-light bg-opacity-50">
+                    <h2 class="h6 fw-bold mb-1 text-uppercase letter-spacing-1 text-muted" id="revenueChartTitle">Revenue Over Time</h2>
+                    <p class="small text-muted mb-0">Paid revenue by <?= $chartInterval === 'month' ? 'month' : 'day' ?></p>
+                </div>
+                <div class="p-3">
+                    <div style="position: relative; height: 280px;">
+                        <canvas id="revenueTrendChart" role="img" aria-label="Paid revenue trend for the selected date range"></canvas>
+                    </div>
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-6">
+            <section class="panel bg-white rounded-4 border shadow-sm overflow-hidden h-100" aria-labelledby="bookingChartTitle">
+                <div class="panel-head p-3 px-4 border-bottom bg-light bg-opacity-50">
+                    <h2 class="h6 fw-bold mb-1 text-uppercase letter-spacing-1 text-muted" id="bookingChartTitle">Bookings Over Time</h2>
+                    <p class="small text-muted mb-0">New bookings by <?= $chartInterval === 'month' ? 'month' : 'day' ?></p>
+                </div>
+                <div class="p-3">
+                    <div style="position: relative; height: 280px;">
+                        <canvas id="bookingTrendChart" role="img" aria-label="Booking count trend for the selected date range"></canvas>
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
 
@@ -328,5 +413,84 @@ require __DIR__ . '/../../includes/header.php';
             </div>
         </div>
     </div>
+<?php endif; ?>
+<?php if (!$errors): ?>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        const chartLabels = <?= json_encode($chartLabels, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+        const chartSales = <?= json_encode($chartSales, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+        const chartBookings = <?= json_encode($chartBookings, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+        const chartFont = "'Plus Jakarta Sans', sans-serif";
+
+        Chart.defaults.font.family = chartFont;
+        new Chart(document.getElementById('revenueTrendChart'), {
+            type: 'line',
+            data: {
+                labels: chartLabels,
+                datasets: [{
+                    label: 'Paid revenue',
+                    data: chartSales,
+                    borderColor: '#0E7C66',
+                    backgroundColor: 'rgba(14, 124, 102, 0.12)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3,
+                    pointHoverRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                return ' ₱' + Number(context.parsed.y).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function (value) {
+                                return '₱' + Number(value).toLocaleString('en-PH');
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('bookingTrendChart'), {
+            type: 'line',
+            data: {
+                labels: chartLabels,
+                datasets: [{
+                    label: 'Bookings',
+                    data: chartBookings,
+                    borderColor: '#2563EB',
+                    backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3,
+                    pointHoverRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                }
+            }
+        });
+    </script>
 <?php endif; ?>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

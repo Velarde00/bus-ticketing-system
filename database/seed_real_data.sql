@@ -341,6 +341,7 @@ UNLOCK TABLES;
 -- Table structure for table `tickets`
 --
 
+DROP TABLE IF EXISTS `ticket_verifications`;
 DROP TABLE IF EXISTS `tickets`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -364,6 +365,30 @@ LOCK TABLES `tickets` WRITE;
 /*!40000 ALTER TABLE `tickets` DISABLE KEYS */;
 /*!40000 ALTER TABLE `tickets` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Table structure for table `ticket_verifications`
+--
+
+CREATE TABLE `ticket_verifications` (
+  `verification_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `ticket_id` int(10) unsigned NOT NULL,
+  `verified_by` int(10) unsigned DEFAULT NULL,
+  `verification_method` enum('SCAN','TERMINAL') NOT NULL,
+  `verification_result` enum('VALID','ALREADY_VERIFIED','INVALID') NOT NULL,
+  `verified_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`verification_id`),
+  KEY `idx_ticket_verifications_ticket` (`ticket_id`,`verified_at`),
+  KEY `idx_ticket_verifications_actor` (`verified_by`,`verified_at`),
+  CONSTRAINT `fk_ticket_verifications_ticket` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_ticket_verifications_user` FOREIGN KEY (`verified_by`) REFERENCES `users` (`user_id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+LOCK TABLES `ticket_verifications` WRITE;
+/*!40000 ALTER TABLE `ticket_verifications` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ticket_verifications` ENABLE KEYS */;
+UNLOCK TABLES;
+
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
@@ -428,7 +453,7 @@ CREATE TABLE `trips` (
 
 LOCK TABLES `trips` WRITE;
 /*!40000 ALTER TABLE `trips` DISABLE KEYS */;
-INSERT INTO `trips` VALUES (1,1,1,1,'2026-11-22 05:00:00','2026-11-22 11:00:00',650.00,'SCHEDULED'),(2,1,1,2,'2026-11-22 13:00:00','2026-11-22 19:00:00',650.00,'SCHEDULED'),(3,1,1,1,'2026-11-23 06:00:00','2026-11-23 12:00:00',650.00,'SCHEDULED'),(4,1,1,2,'2026-11-23 14:00:00','2026-11-23 20:00:00',650.00,'SCHEDULED'),(5,2,2,5,'2026-11-22 06:00:00','2026-11-22 09:30:00',350.00,'SCHEDULED'),(6,2,2,6,'2026-11-22 11:00:00','2026-11-22 14:30:00',350.00,'SCHEDULED'),(7,2,2,5,'2026-11-22 16:00:00','2026-11-22 19:30:00',350.00,'SCHEDULED'),(8,2,2,6,'2026-11-23 07:00:00','2026-11-23 10:30:00',350.00,'SCHEDULED'),(9,3,3,7,'2026-11-22 07:00:00','2026-11-22 10:30:00',320.00,'SCHEDULED'),(10,3,3,8,'2026-11-22 13:00:00','2026-11-22 16:30:00',320.00,'SCHEDULED'),(11,3,3,7,'2026-11-23 08:00:00','2026-11-23 11:30:00',320.00,'SCHEDULED'),(12,4,4,3,'2026-11-22 06:00:00','2026-11-22 13:30:00',780.00,'SCHEDULED'),(13,4,4,4,'2026-11-23 06:00:00','2026-11-23 13:30:00',780.00,'SCHEDULED'),(14,5,5,1,'2026-11-22 08:30:00','2026-11-22 14:30:00',600.00,'SCHEDULED'),(15,5,5,2,'2026-11-22 16:00:00','2026-11-22 22:00:00',600.00,'SCHEDULED'),(16,5,5,1,'2026-11-23 09:30:00','2026-11-23 15:30:00',600.00,'SCHEDULED'),(17,6,6,9,'2026-11-22 04:00:00','2026-11-22 16:00:00',1150.00,'SCHEDULED'),(18,6,6,10,'2026-11-23 05:00:00','2026-11-23 17:00:00',1150.00,'SCHEDULED');
+INSERT INTO `trips` VALUES (1,1,1,1,'2026-12-10 05:00:00','2026-12-10 11:00:00',650.00,'SCHEDULED'),(2,1,1,2,'2026-12-12 13:00:00','2026-12-12 19:00:00',650.00,'SCHEDULED'),(3,1,1,1,'2026-12-16 06:00:00','2026-12-16 12:00:00',650.00,'SCHEDULED'),(4,1,1,2,'2026-12-18 14:00:00','2026-12-18 20:00:00',650.00,'SCHEDULED'),(5,2,2,5,'2026-12-10 06:00:00','2026-12-10 09:30:00',350.00,'SCHEDULED'),(6,2,2,6,'2026-12-12 11:00:00','2026-12-12 14:30:00',350.00,'SCHEDULED'),(7,2,2,5,'2026-12-14 16:00:00','2026-12-14 19:30:00',350.00,'SCHEDULED'),(8,2,2,6,'2027-01-02 07:00:00','2027-01-02 10:30:00',350.00,'SCHEDULED'),(9,3,3,7,'2026-12-11 07:00:00','2026-12-11 10:30:00',320.00,'SCHEDULED'),(10,3,3,8,'2026-12-15 13:00:00','2026-12-15 16:30:00',320.00,'SCHEDULED'),(11,3,3,7,'2027-01-05 08:00:00','2027-01-05 11:30:00',320.00,'SCHEDULED'),(12,4,4,3,'2026-12-13 06:00:00','2026-12-13 13:30:00',780.00,'SCHEDULED'),(13,4,4,4,'2027-01-08 06:00:00','2027-01-08 13:30:00',780.00,'SCHEDULED'),(14,5,5,1,'2026-12-17 08:30:00','2026-12-17 14:30:00',600.00,'SCHEDULED'),(15,5,5,2,'2027-01-11 16:00:00','2027-01-11 22:00:00',600.00,'SCHEDULED'),(16,5,5,1,'2026-12-21 09:30:00','2026-12-21 15:30:00',600.00,'SCHEDULED'),(17,6,6,9,'2027-01-14 04:00:00','2027-01-14 16:00:00',1150.00,'SCHEDULED'),(18,6,6,10,'2027-01-17 05:00:00','2027-01-17 17:00:00',1150.00,'SCHEDULED');
 /*!40000 ALTER TABLE `trips` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
@@ -580,6 +605,8 @@ INSERT INTO `zamboanga_city_report` (`entity`,`data`) VALUES
 ('route', JSON_OBJECT('route_id',4,'origin','Dipolog City','destination','Zamboanga City','distance_km',315.00,'status','ACTIVE')),
 ('route', JSON_OBJECT('route_id',5,'origin','Zamboanga City','destination','Ipil','distance_km',140.00,'status','ACTIVE')),
 ('route', JSON_OBJECT('route_id',6,'origin','Ipil','destination','Zamboanga City','distance_km',140.00,'status','ACTIVE')),
+('route', JSON_OBJECT('route_id',7,'origin','Pagadian City','destination','Dipolog City','distance_km',145.00,'status','ACTIVE')),
+('route', JSON_OBJECT('route_id',8,'origin','Dipolog City','destination','Pagadian City','distance_km',145.00,'status','ACTIVE')),
 ('route', JSON_OBJECT('route_id',9,'origin','Zamboanga City','destination','Cagayan de Oro','distance_km',490.00,'status','ACTIVE')),
 ('route', JSON_OBJECT('route_id',10,'origin','Cagayan de Oro','destination','Zamboanga City','distance_km',490.00,'status','ACTIVE'));
 
@@ -603,20 +630,23 @@ INSERT INTO `zamboanga_city_report` (`entity`,`data`) VALUES
 
 -- Insert Trips
 INSERT INTO `zamboanga_city_report` (`entity`,`data`) VALUES
-('trip', JSON_OBJECT('trip_id',1,'bus_id',1,'driver_id',1,'route_id',1,'departure','2026-11-22 05:00:00','arrival','2026-11-22 11:00:00','fare',650.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',2,'bus_id',1,'driver_id',1,'route_id',2,'departure','2026-11-22 13:00:00','arrival','2026-11-22 19:00:00','fare',650.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',3,'bus_id',1,'driver_id',1,'route_id',1,'departure','2026-11-23 06:00:00','arrival','2026-11-23 12:00:00','fare',650.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',4,'bus_id',1,'driver_id',1,'route_id',2,'departure','2026-11-23 14:00:00','arrival','2026-11-23 20:00:00','fare',650.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',5,'bus_id',2,'driver_id',2,'route_id',5,'departure','2026-11-22 06:00:00','arrival','2026-11-22 09:30:00','fare',350.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',6,'bus_id',2,'driver_id',2,'route_id',6,'departure','2026-11-22 11:00:00','arrival','2026-11-22 14:30:00','fare',350.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',7,'bus_id',2,'driver_id',2,'route_id',5,'departure','2026-11-22 16:00:00','arrival','2026-11-22 19:30:00','fare',350.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',8,'bus_id',2,'driver_id',2,'route_id',6,'departure','2026-11-23 07:00:00','arrival','2026-11-23 10:30:00','fare',350.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',12,'bus_id',4,'driver_id',4,'route_id',4,'departure','2026-11-22 06:00:00','arrival','2026-11-22 13:30:00','fare',780.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',13,'bus_id',4,'driver_id',4,'route_id',4,'departure','2026-11-23 06:00:00','arrival','2026-11-23 13:30:00','fare',780.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',14,'bus_id',5,'driver_id',5,'route_id',5,'departure','2026-11-22 08:30:00','arrival','2026-11-22 14:30:00','fare',600.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',15,'bus_id',5,'driver_id',5,'route_id',2,'departure','2026-11-22 16:00:00','arrival','2026-11-22 22:00:00','fare',600.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',16,'bus_id',5,'driver_id',5,'route_id',5,'departure','2026-11-23 09:30:00','arrival','2026-11-23 15:30:00','fare',600.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',17,'bus_id',6,'driver_id',6,'route_id',9,'departure','2026-11-22 04:00:00','arrival','2026-11-22 16:00:00','fare',1150.00,'status','SCHEDULED')),
-('trip', JSON_OBJECT('trip_id',18,'bus_id',6,'driver_id',6,'route_id',10,'departure','2026-11-23 05:00:00','arrival','2026-11-23 17:00:00','fare',1150.00,'status','SCHEDULED'));
+('trip', JSON_OBJECT('trip_id',1,'bus_id',1,'driver_id',1,'route_id',1,'departure','2026-12-10 05:00:00','arrival','2026-12-10 11:00:00','fare',650.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',2,'bus_id',1,'driver_id',1,'route_id',2,'departure','2026-12-12 13:00:00','arrival','2026-12-12 19:00:00','fare',650.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',3,'bus_id',1,'driver_id',1,'route_id',1,'departure','2026-12-16 06:00:00','arrival','2026-12-16 12:00:00','fare',650.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',4,'bus_id',1,'driver_id',1,'route_id',2,'departure','2026-12-18 14:00:00','arrival','2026-12-18 20:00:00','fare',650.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',5,'bus_id',2,'driver_id',2,'route_id',5,'departure','2026-12-10 06:00:00','arrival','2026-12-10 09:30:00','fare',350.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',6,'bus_id',2,'driver_id',2,'route_id',6,'departure','2026-12-12 11:00:00','arrival','2026-12-12 14:30:00','fare',350.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',7,'bus_id',2,'driver_id',2,'route_id',5,'departure','2026-12-14 16:00:00','arrival','2026-12-14 19:30:00','fare',350.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',8,'bus_id',2,'driver_id',2,'route_id',6,'departure','2027-01-02 07:00:00','arrival','2027-01-02 10:30:00','fare',350.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',9,'bus_id',3,'driver_id',3,'route_id',7,'departure','2026-12-11 07:00:00','arrival','2026-12-11 10:30:00','fare',320.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',10,'bus_id',3,'driver_id',3,'route_id',8,'departure','2026-12-15 13:00:00','arrival','2026-12-15 16:30:00','fare',320.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',11,'bus_id',3,'driver_id',3,'route_id',7,'departure','2027-01-05 08:00:00','arrival','2027-01-05 11:30:00','fare',320.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',12,'bus_id',4,'driver_id',4,'route_id',3,'departure','2026-12-13 06:00:00','arrival','2026-12-13 13:30:00','fare',780.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',13,'bus_id',4,'driver_id',4,'route_id',4,'departure','2027-01-08 06:00:00','arrival','2027-01-08 13:30:00','fare',780.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',14,'bus_id',5,'driver_id',5,'route_id',1,'departure','2026-12-17 08:30:00','arrival','2026-12-17 14:30:00','fare',600.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',15,'bus_id',5,'driver_id',5,'route_id',2,'departure','2027-01-11 16:00:00','arrival','2027-01-11 22:00:00','fare',600.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',16,'bus_id',5,'driver_id',5,'route_id',1,'departure','2026-12-21 09:30:00','arrival','2026-12-21 15:30:00','fare',600.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',17,'bus_id',6,'driver_id',6,'route_id',9,'departure','2027-01-14 04:00:00','arrival','2027-01-14 16:00:00','fare',1150.00,'status','SCHEDULED')),
+('trip', JSON_OBJECT('trip_id',18,'bus_id',6,'driver_id',6,'route_id',10,'departure','2027-01-17 05:00:00','arrival','2027-01-17 17:00:00','fare',1150.00,'status','SCHEDULED'));
 
 -- Dump completed on 2026-11-21 14:25:21

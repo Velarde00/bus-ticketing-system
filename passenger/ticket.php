@@ -139,13 +139,15 @@ require __DIR__ . '/../includes/header.php';
                         </div>
                     </div>
 
-                    <!-- Simulated Barcode Banner -->
-                    <div class="ticket-barcode-strip mt-3 pt-3 border-top d-flex justify-content-between align-items-center">
-                        <div class="barcode-visual">
-                            <div class="barcode-lines"></div>
-                            <span class="barcode-digits font-monospace small text-muted"><?= e($t['ticket_number']) ?></span>
+                    <div class="ticket-barcode-strip mt-3 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="ticket-qr-code" data-ticket-qr="<?= e($t['ticket_number']) ?>" aria-label="QR code for ticket <?= e($t['ticket_number']) ?>"></div>
+                            <div>
+                                <div class="fw-semibold text-dark">Scan to verify ticket</div>
+                                <span class="font-monospace small text-muted"><?= e($t['ticket_number']) ?></span>
+                            </div>
                         </div>
-                        <span class="text-muted small" style="font-size: 0.75rem;">Official e-Ticket &bull; Present upon boarding</span>
+                        <span class="text-muted small">Official e-Ticket &bull; Present upon boarding</span>
                     </div>
                 </div>
 
@@ -172,4 +174,23 @@ require __DIR__ . '/../includes/header.php';
         </div>
     <?php endforeach; ?>
 </div>
+<?php if ($tickets): ?>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script>
+        document.querySelectorAll('[data-ticket-qr]').forEach((container) => {
+            if (typeof QRCode === 'undefined') {
+                container.textContent = 'QR unavailable';
+                container.classList.add('ticket-qr-unavailable');
+                return;
+            }
+
+            new QRCode(container, {
+                text: container.dataset.ticketQr,
+                width: 112,
+                height: 112,
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        });
+    </script>
+<?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

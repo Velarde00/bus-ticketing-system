@@ -352,6 +352,76 @@ h1, h2, h3, h4, h5, h6,
     color: var(--primary);
 }
 
+.passenger-notification-menu {
+    width: min(360px, calc(100vw - 1rem));
+    max-height: 420px;
+    overflow-y: auto;
+    border-radius: var(--radius-md) !important;
+    padding: 0.35rem 0;
+}
+
+.passenger-notification-toggle {
+    color: var(--ink-light);
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.passenger-notification-toggle:hover,
+.passenger-notification-toggle:focus {
+    color: var(--primary);
+}
+
+.passenger-notification-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    transform: translate(20%, -10%);
+    font-size: 0.65rem;
+}
+
+.passenger-notification-item {
+    white-space: normal;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.passenger-notification-item.unread {
+    background: #F0F7FF;
+}
+
+.passenger-notification-title {
+    color: var(--ink);
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+.passenger-notification-message {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 0.25rem;
+    color: var(--ink-muted);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.passenger-notification-date {
+    display: block;
+    margin-top: 0.35rem;
+    color: var(--ink-muted);
+    font-size: 0.7rem;
+}
+
+.passenger-notification-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: 0.35rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--primary);
+}
+
 .site-main {
     min-height: calc(100vh - 280px);
 }
@@ -1318,6 +1388,80 @@ h1, h2, h3, h4, h5, h6,
         position: sticky;
         top: 0;
         height: 100vh;
+        transition: width 0.2s ease;
+    }
+
+    .admin-sidebar.is-collapsed {
+        width: 76px;
+    }
+
+    .admin-sidebar.is-collapsed .sidebar-brand {
+        justify-content: center !important;
+        padding-right: 0.75rem;
+        padding-left: 0.75rem;
+    }
+
+    .admin-sidebar.is-collapsed .sidebar-brand > a,
+    .admin-sidebar.is-collapsed .preview-btn-text,
+    .admin-sidebar.is-collapsed .sidebar-section-label,
+    .admin-sidebar.is-collapsed .section-arrow,
+    .admin-sidebar.is-collapsed .sidebar-link .text-truncate,
+    .admin-sidebar.is-collapsed .sidebar-footer .text-truncate,
+    .admin-sidebar.is-collapsed .sidebar-footer form button span {
+        display: none !important;
+    }
+
+    .admin-sidebar.is-collapsed .sidebar-brand,
+    .admin-sidebar.is-collapsed .sidebar-section-toggle,
+    .admin-sidebar.is-collapsed .sidebar-link,
+    .admin-sidebar.is-collapsed .public-preview-btn,
+    .admin-sidebar.is-collapsed .sidebar-footer .d-flex {
+        justify-content: center !important;
+    }
+
+    .admin-sidebar.is-collapsed .sidebar-nav {
+        padding-right: 0.5rem !important;
+        padding-left: 0.5rem !important;
+    }
+
+    .admin-sidebar.is-collapsed .sidebar-section-toggle,
+    .admin-sidebar.is-collapsed .sidebar-link {
+        padding-right: 0.5rem;
+        padding-left: 0.5rem;
+    }
+
+    .admin-sidebar.is-collapsed .sidebar-section-toggle > span {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+    }
+
+    .admin-sidebar.is-collapsed .sidebar-section-toggle .badge {
+        display: none;
+    }
+
+    .admin-sidebar.is-collapsed .sidebar-section-toggle i,
+    .admin-sidebar.is-collapsed .sidebar-link .sidebar-icon {
+        margin-right: 0 !important;
+    }
+
+    .admin-sidebar.is-collapsed .sidebar-link > div {
+        justify-content: center;
+        width: 100%;
+    }
+
+    .admin-sidebar.is-collapsed .sidebar-link > .badge {
+        display: none;
+    }
+
+    .admin-sidebar.is-collapsed .sidebar-footer {
+        padding-right: 0.5rem !important;
+        padding-left: 0.5rem !important;
+    }
+
+    .admin-sidebar.is-collapsed .sidebar-footer form button {
+        padding-right: 0.5rem;
+        padding-left: 0.5rem;
     }
 }
 
@@ -1325,6 +1469,14 @@ h1, h2, h3, h4, h5, h6,
     padding: 1.35rem 1.25rem 1rem;
     text-decoration: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-brand-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    line-height: 1.1;
 }
 
 .sidebar-section-toggle {
@@ -1525,10 +1677,50 @@ aside.admin-sidebar .public-preview-btn:hover {
     margin-bottom: 0.15rem;
 }
 
-.barcode-lines {
-    height: 32px;
-    width: 140px;
-    background: repeating-linear-gradient(90deg, #0F172A 0 2px, transparent 2px 4px, #0F172A 4px 7px, transparent 7px 9px, #0F172A 9px 12px, transparent 12px 13px);
+.ticket-qr-code {
+    display: flex;
+    width: 120px;
+    height: 120px;
+    padding: 4px;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #FFFFFF;
+}
+
+.ticket-qr-code img,
+.ticket-qr-code canvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.ticket-qr-unavailable {
+    color: #B91C1C;
+    font-size: 0.75rem;
+}
+
+.ticket-scanner-panel {
+    max-width: 420px;
+    margin-inline: auto;
+}
+
+#ticket-qr-reader {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+}
+
+#ticket-qr-reader video {
+    border-radius: 0.75rem;
+}
+
+@media print {
+    .ticket-qr-code {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
 }
 
 /* ==========================================================

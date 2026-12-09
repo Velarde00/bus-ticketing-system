@@ -119,20 +119,6 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
-        <!-- Testing / Demo Helper Toast -->
-        <div class="alert alert-info border-0 shadow-sm rounded-4 py-3 px-3 small d-flex align-items-center gap-3 mb-4" style="background-color: #f0f9ff; border-left: 4px solid #0284c7 !important;">
-            <div class="p-2 bg-white rounded-circle shadow-sm text-info d-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
-                <i class="bi bi-key-fill fs-5"></i>
-            </div>
-            <div class="flex-grow-1">
-                <div class="fw-semibold text-dark">Demo Dispatch Code:</div>
-                <div class="text-muted">Your code is <strong class="badge bg-primary text-white fs-6 px-2 py-1 font-monospace ms-1"><?= e($pending['code']) ?></strong></div>
-            </div>
-            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-none" onclick="fillOtp('<?= e($pending['code']) ?>')">
-                Autofill
-            </button>
-        </div>
-
         <?php foreach ($errors as $error): ?>
             <div class="alert alert-danger py-2 px-3 d-flex align-items-center gap-2 border-0 shadow-sm rounded-3 small mb-3">
                 <i class="bi bi-exclamation-circle-fill text-danger flex-shrink-0"></i>
